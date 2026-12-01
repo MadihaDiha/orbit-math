@@ -7,6 +7,13 @@
 
 📘 Model pembelajaran: **Rigorous Mathematical Thinking (RMT)** — lihat [RMT.md](RMT.md).
 
+📱 **Bisa dipasang sebagai aplikasi (PWA)** — tanpa Play Store:
+- **Android:** buka link di Chrome → ketuk **Pasang Aplikasi** (atau menu ⋮ → *Instal aplikasi*).
+- **iPhone/iPad:** buka di Safari → **Bagikan** → *Tambahkan ke Layar Utama*.
+- **Laptop:** Chrome/Edge → ikon *pasang* di kolom alamat.
+
+Setelah terpasang, ORBIT MATH punya ikon sendiri, terbuka layar penuh, dan halaman yang pernah dibuka tetap tampil saat offline (BIMO AI tetap butuh internet). File terkait: `src/app/manifest.ts`, `public/sw.js`, `src/components/pwa/Pwa.tsx`, ikon di `public/`.
+
 **ORBIT MATH** adalah platform pembelajaran matematika interaktif untuk siswa **SMP kelas VIII** dengan materi utama **Keliling Lingkaran**. Siswa berperan sebagai penjelajah luar angkasa yang membuka wilayah galaksi satu per satu bersama **BIMO**, astronaut kecil berkostum biru-putih beraksen cyan.
 
 Semua fitur terhubung ke **Supabase** (Auth + PostgreSQL + Row Level Security). Siswa **wajib registrasi/login** sebelum mengakses halaman belajar.

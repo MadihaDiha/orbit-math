@@ -4,6 +4,9 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { Starfield } from "@/components/cosmic/Starfield";
 import { GalaxyDecoration } from "@/components/cosmic/GalaxyDecoration";
+import { PwaRegister } from "@/components/pwa/Pwa";
+
+const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 // Font yang sama dengan Google Fonts (Orbitron & Nunito, variable font subset latin), disimpan di proyek
 // agar build tidak bergantung pada unduhan Google Fonts (lihat src/app/fonts/README.md).
@@ -14,6 +17,10 @@ export const metadata: Metadata = {
   title: { default: "ORBIT MATH — Explore the Galaxy, Master Mathematics!", template: "%s · ORBIT MATH" },
   description: "Platform belajar interaktif Keliling Lingkaran untuk siswa SMP kelas VIII bersama BIMO sang astronaut.",
   applicationName: "ORBIT MATH",
+  // Aplikasi (PWA): bisa dipasang di Android, iPhone, dan laptop.
+  appleWebApp: { capable: true, title: "ORBIT MATH", statusBarStyle: "black-translucent" },
+  icons: { apple: `${BASE}/apple-touch-icon.png` },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
@@ -28,6 +35,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="font-body antialiased">
         <Starfield />
         <GalaxyDecoration />
+        <PwaRegister />
         {children}
       </body>
     </html>

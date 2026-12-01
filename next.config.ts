@@ -11,6 +11,8 @@ const basePath = process.env.PAGES_BASE_PATH ?? "";
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Dipakai PWA (service worker & tombol pasang) agar jalur benar di GitHub Pages.
+  env: { NEXT_PUBLIC_BASE_PATH: isStatic ? basePath : "" },
   ...(isStatic
     ? {
         output: "export",

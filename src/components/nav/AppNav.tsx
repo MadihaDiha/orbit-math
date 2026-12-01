@@ -28,6 +28,7 @@ import { levelProgress } from "@/lib/levels";
 import type { AvatarColor } from "@/lib/types";
 import { Spinner } from "@/components/ui/Spinner";
 import { SoundToggle } from "@/components/sound/SoundToggle";
+import { InstallAppButton } from "@/components/pwa/Pwa";
 
 const LINKS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/dashboard", label: "Control Center", icon: LayoutDashboard },
@@ -141,7 +142,10 @@ export function AppNav({ name, username, xp, avatar }: AppNavProps) {
                 <l.icon size={18} /> {l.label}
               </Link>
             ))}
-            <LogoutButton className="btn-danger mt-auto w-full" />
+            <div className="mt-auto space-y-2 pt-3">
+              <InstallAppButton className="btn-cyan w-full" />
+              <LogoutButton className="btn-danger w-full" />
+            </div>
           </div>
         </div>
       )}

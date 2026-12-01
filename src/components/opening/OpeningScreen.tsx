@@ -9,6 +9,7 @@ import { LogoMark } from "@/components/cosmic/Logo";
 import { Bimo } from "@/components/bimo/Bimo";
 import { SoundToggle } from "@/components/sound/SoundToggle";
 import { playSfx } from "@/lib/sound";
+import { InstallAppButton } from "@/components/pwa/Pwa";
 
 /** Halaman pembuka: tata surya, logo bercahaya, BIMO menyambut, tombol MULAI PETUALANGAN. */
 export function OpeningScreen() {
@@ -71,6 +72,10 @@ export function OpeningScreen() {
             <Link href="/tentang" className="inline-flex items-center gap-1.5 font-bold text-soft/60 hover:text-soft">
               <Info size={16} /> Tentang ORBIT MATH
             </Link>
+          </div>
+
+          <div className="mt-4 flex justify-center">
+            <InstallAppButton className="btn-ghost btn-press px-5 py-2.5 text-sm" />
           </div>
         </div>
       </div>
