@@ -52,6 +52,8 @@ try {
   });
   // GitHub Pages: jangan proses dengan Jekyll (folder _next harus ikut).
   writeFileSync(join(root, "out", ".nojekyll"), "");
+  // Branch gh-pages hanya berisi file statis: minta Vercel tidak membangunnya (hindari deployment "Error").
+  writeFileSync(join(root, "out", "vercel.json"), JSON.stringify({ git: { deploymentEnabled: false } }, null, 2) + "\n");
   console.log("\n✔ Situs statis siap di folder out/");
 } finally {
   for (const [from, to] of moved.reverse()) renameSync(to, from);
