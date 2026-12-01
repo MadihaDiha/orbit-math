@@ -7,6 +7,9 @@ import { OBJECT_INFO } from "@/lib/objects";
 import { ObjectIcon } from "@/components/cosmic/ObjectIcon";
 import type { GameFinish } from "./GameShell";
 import { playSfx } from "@/lib/sound";
+import { logRmt } from "@/lib/rpc";
+import { HUNT_FEATURES } from "@/lib/rmt";
+import { EMPTY_STRATEGY, StrategyPick, type StrategyValue } from "@/components/quiz/StrategyPick";
 
 const ROUNDS = 5;
 const TIME = 25;
@@ -21,16 +24,22 @@ export function CircleHunter({ onFinish }: { onFinish: (r: GameFinish) => void }
   const [score, setScore] = useState(0);
   const [correct, setCorrect] = useState(0);
   const [roundPts, setRoundPts] = useState(0);
+  const [feature, setFeature] = useState<StrategyValue>(EMPTY_STRATEGY);
 
   const check = useCallback(() => {
     if (checked) return;
     const r = scoreHunterRound(objects, selected, isCircle);
+    const wrongPicks = [...selected].filter((o) => !isCircle(o));
+    const missed = objects.filter((o) => isCircle(o) && !selected.has(o));
+    if (wrongPicks.length || missed.length) {
+      logRmt("error", "game:circle-hunter", { phase: "Input", feature: feature.choice !== null ? HUNT_FEATURES[feature.choice] : null, wrong: wrongPicks, missed });
+    }
     setScore((s) => s + r.score);
     setCorrect((c) => c + r.correct);
     setRoundPts(r.score);
     playSfx(r.score >= 30 ? "correct" : r.score > 0 ? "star" : "wrong");
     setChecked(true);
-  }, [checked, objects, selected]);
+  }, [checked, objects, selected, feature]);
 
   useEffect(() => {
     if (checked) return;
@@ -52,6 +61,7 @@ export function CircleHunter({ onFinish }: { onFinish: (r: GameFinish) => void }
     setSelected(new Set());
     setChecked(false);
     setTime(TIME);
+    setFeature(EMPTY_STRATEGY);
   };
 
   const toggle = (o: string) => {
@@ -73,6 +83,7 @@ export function CircleHunter({ onFinish }: { onFinish: (r: GameFinish) => void }
         <span className={`ml-auto flex items-center gap-1 ${time <= 5 && !checked ? "animate-pulse text-rose-300" : "text-ice"}`}><Timer size={16} /> {time}s</span>
       </div>
       <p className="text-center font-semibold text-soft/80"><ScanSearch className="mr-1 inline" size={18} /> Ketuk semua benda berbentuk <span className="text-ice">lingkaran</span>!</p>
+      <StrategyPick title="Ciri yang kupakai untuk memindai" options={[...HUNT_FEATURES]} value={feature} onChange={setFeature} disabled={checked} withNote={false} />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {objects.map((o) => {
           const sel = selected.has(o);
@@ -96,12 +107,12 @@ export function CircleHunter({ onFinish }: { onFinish: (r: GameFinish) => void }
         {checked ? (
           <p className="font-bold text-gold">Ronde ini: +{roundPts} poin. {roundPts === 40 ? "Sempurna!" : "Kuning = lingkaran yang terlewat."}</p>
         ) : (
-          <p className="text-sm text-soft/60">{selected.size} objek dipilih</p>
+          <p className="text-sm text-soft/60">{selected.size} objek dipilih{feature.choice === null ? " · pilih ciri yang kamu pakai dulu" : ""}</p>
         )}
         {checked ? (
           <button type="button" onClick={next} className="btn-primary">{round + 1 >= ROUNDS ? "Lihat hasil" : "Ronde berikutnya"}</button>
         ) : (
-          <button type="button" onClick={check} className="btn-cyan">Periksa</button>
+          <button type="button" onClick={check} disabled={feature.choice === null} className="btn-cyan">Periksa</button>
         )}
       </div>
     </div>

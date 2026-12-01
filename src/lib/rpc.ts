@@ -12,6 +12,7 @@ import type {
   QuizResult,
   StartedQuiz,
 } from "@/lib/types";
+import type { RmtKind } from "@/lib/rmt";
 
 async function call<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
   const supabase = createClient();
@@ -39,6 +40,17 @@ const supabaseRpc = {
       { p_given: given },
     ),
   usernameAvailable: (username: string) => call<boolean>("username_available", { p_username: username }),
+  /** Data RMT (jurnal, rencana, strategi, label kesalahan) — tabel rmt_entries (migrasi 0005). */
+  logRmt: (kind: RmtKind, ref: string, payload: Record<string, unknown>) =>
+    call<boolean>("log_rmt_entry", { p_kind: kind, p_ref: ref, p_payload: payload }),
 };
 
 export const rpc: typeof supabaseRpc = isSupabaseConfigured() ? supabaseRpc : demoRpc;
+
+/**
+ * Mencatat data RMT tanpa mengganggu alur belajar: kegagalan (mis. migrasi 0005 belum
+ * dijalankan, offline) diabaikan secara diam-diam.
+ */
+export function logRmt(kind: RmtKind, ref: string, payload: Record<string, unknown>): void {
+  rpc.logRmt(kind, ref, payload).catch(() => undefined);
+}

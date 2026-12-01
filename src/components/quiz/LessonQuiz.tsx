@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Play, RotateCcw, Send } from "lucide-react";
-import { rpc } from "@/lib/rpc";
+import { logRmt, rpc } from "@/lib/rpc";
+import { diagnosePhase } from "@/lib/rmt";
 import { friendlyError } from "@/lib/errors";
 import { scoreMessage } from "@/lib/bimo-lines";
 import type { GivenAnswer, QuizResult, StartedQuiz } from "@/lib/types";
@@ -47,6 +48,9 @@ export function LessonQuiz({ quizSlug, bestScore, onPassed }: { quizSlug: string
       setQuiz(null);
       celebrate({ xp: res.xp_earned, achievements: res.new_achievements });
       if (res.passed) onPassed(res.score);
+      // RMT: catat label fase setiap jawaban salah (tabel rmt_entries).
+      const errors = res.review.filter((r) => !r.is_correct).map((r) => ({ q: r.id, topic: r.topic, phase: diagnosePhase(r, r.given, r.correct_answer).phase }));
+      if (errors.length) logRmt("error", quizSlug, { score: res.score, errors });
     } catch (e) {
       setError(friendlyError(e));
     } finally {
@@ -71,7 +75,7 @@ export function LessonQuiz({ quizSlug, bestScore, onPassed }: { quizSlug: string
           </div>
           <button type="button" onClick={start} className="btn-ghost mt-4"><RotateCcw size={16} /> Ulangi mini quiz</button>
         </div>
-        <ReviewList items={result.review} />
+        <ReviewList items={result.review} showPhase />
       </div>
     );
   }

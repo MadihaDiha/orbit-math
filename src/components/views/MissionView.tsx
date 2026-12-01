@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeft, BookOpen, CheckCircle2, Lightbulb, ListChecks, Lock, Sparkles, Target } from "lucide-react";
+import { ArrowLeft, BookOpen, CheckCircle2, HeartHandshake, Lightbulb, ListChecks, Lock, SlidersHorizontal, Sparkles, Table2, Target } from "lucide-react";
+import { RadiusLab } from "@/components/circle/RadiusLab";
 import { MISSIONS, type MissionContent } from "@/content/missions";
 import { missionStates } from "@/lib/progress";
 import type { JourneyData } from "@/lib/view-types";
@@ -11,7 +12,11 @@ import { Illustration } from "@/components/circle/Illustration";
 import { ObjectIcon } from "@/components/cosmic/ObjectIcon";
 import { BimoSays } from "@/components/bimo/BimoSays";
 import { MissionActivity } from "@/components/missions/Activities";
-import { MissionFinish, OpenLessonTracker } from "@/components/missions/MissionClient";
+import { MissionComplete, MissionQuiz, OpenLessonTracker } from "@/components/missions/MissionClient";
+import { MissionStateProvider } from "@/components/missions/MissionState";
+import { MissionPhases } from "@/components/missions/MissionPhases";
+import { PlanFirstExample } from "@/components/missions/PlanFirstExample";
+import { FadedExample, ReflectionJournal, ThinkFirst, TransferPrompt } from "@/components/missions/RmtBlocks";
 
 function SectionTitle({ icon: Icon, children }: { icon: typeof BookOpen; children: ReactNode }) {
   return (
@@ -55,7 +60,7 @@ export function MissionView({ mission, data }: { mission: MissionContent; data: 
   const [c1] = mission.colors;
 
   return (
-    <article className="space-y-10">
+    <article className="space-y-8">
       <OpenLessonTracker slug={mission.slug} />
 
       {/* 1-3. Wilayah, nomor misi, judul */}
@@ -82,12 +87,41 @@ export function MissionView({ mission, data }: { mission: MissionContent; data: 
         </div>
       </header>
 
-      {/* 4. Tujuan pembelajaran */}
+      {/* RMT Fase A–E: satu layar per fase (RMT.md §2) */}
+      <MissionStateProvider slug={mission.slug} bestScore={p?.best_quiz_score ?? 0} completed={state === "completed"}>
+        <MissionPhases
+          slug={mission.slug}
+          phases={[
+            { key: "A", content: <PhaseMeaning mission={mission} /> },
+            { key: "B", content: <PhaseInput mission={mission} /> },
+            { key: "C", content: <PhasePlan mission={mission} /> },
+            { key: "D", content: <PhaseOutput mission={mission} /> },
+            {
+              key: "E",
+              content: (
+                <>
+                  <PhaseReflect mission={mission} />
+                  <MissionComplete slug={mission.slug} lessonId={mission.id} stars={p?.stars ?? 0} nextSlug={next?.slug ?? null} nextTitle={next?.title ?? null} />
+                </>
+              ),
+            },
+          ]}
+        />
+      </MissionStateProvider>
+    </article>
+  );
+}
+
+// ---------------------------------------------------------------- Fase A — Makna & Pemantik
+function PhaseMeaning({ mission }: { mission: MissionContent }) {
+  return (
+    <>
+      {/* Tujuan pembelajaran */}
       <section>
         <SectionTitle icon={Target}>Tujuan Pembelajaran</SectionTitle>
         <ul className="grid gap-3 sm:grid-cols-2">
           {mission.objectives.map((o, i) => (
-            <li key={o} className="flex gap-3 rounded-2xl border border-ice/10 bg-deep/40 p-4">
+            <li key={i} className="flex gap-3 rounded-2xl border border-ice/10 bg-deep/40 p-4">
               <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ice/20 font-hud text-xs font-black text-ice">{i + 1}</span>
               <span>{o}</span>
             </li>
@@ -95,17 +129,50 @@ export function MissionView({ mission, data }: { mission: MissionContent; data: 
         </ul>
       </section>
 
-      {/* 5-6. Penjelasan konsep + ilustrasi */}
+      {/* MLE makna */}
+      {mission.meaning && (
+        <section className="panel-hud p-5 sm:p-6">
+          <h3 className="flex items-center gap-2 font-hud text-lg font-black text-gold"><HeartHandshake size={22} /> Kenapa ini penting?</h3>
+          <p className="mt-2 leading-relaxed text-soft/90">{mission.meaning}</p>
+        </section>
+      )}
+
+      {/* Kehidupan sehari-hari */}
+      <section>
+        <SectionTitle icon={Sparkles}>Dalam Kehidupan Sehari-hari</SectionTitle>
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {mission.realLife.map((r, i) => (
+            <li key={i} className="flex items-center gap-3 rounded-3xl bg-white/5 p-4">
+              <ObjectIcon name={r.icon} size={52} />
+              <span>
+                <span className="block font-bold">{r.title}</span>
+                <span className="text-sm text-soft/70">{r.text}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* MLE resiprositas */}
+      {mission.pemantik && <ThinkFirst slug={mission.slug} question={mission.pemantik} />}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- Fase B — Input: Konsep & Alat
+function PhaseInput({ mission }: { mission: MissionContent }) {
+  return (
+    <>
       <section>
         <SectionTitle icon={BookOpen}>Penjelasan Konsep</SectionTitle>
         <div className="space-y-5">
-          {mission.sections.map((s) => (
-            <div key={s.title} className={`panel grid items-center gap-6 p-5 sm:p-7 ${s.illustration ? "md:grid-cols-[1fr_280px]" : ""}`}>
+          {mission.sections.map((s, i) => (
+            <div key={i} className={`panel grid items-center gap-6 p-5 sm:p-7 ${s.illustration ? "md:grid-cols-[1fr_280px]" : ""}`}>
               <div>
                 <h3 className="font-hud text-lg font-black text-ice">{s.title}</h3>
                 <ul className="mt-3 space-y-2.5">
-                  {s.body.map((b) => (
-                    <li key={b} className="flex gap-2.5 leading-relaxed text-soft/90">
+                  {s.body.map((b, j) => (
+                    <li key={j} className="flex gap-2.5 leading-relaxed text-soft/90">
                       <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-ice" />
                       {b}
                     </li>
@@ -125,6 +192,38 @@ export function MissionView({ mission, data }: { mission: MissionContent; data: 
         </div>
       </section>
 
+      {/* Alat psikologis: tabel representasi */}
+      {mission.table && (
+        <section className="panel p-5 sm:p-6">
+          <SectionTitle icon={Table2}>{mission.table.caption}</SectionTitle>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[280px] text-left text-sm">
+              <thead>
+                <tr className="border-b border-ice/20 text-ice">
+                  {mission.table.head.map((h, i) => <th key={i} className="px-2 py-2 font-hud">{h}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {mission.table.rows.map((row, i) => (
+                  <tr key={i} className="border-b border-white/5">
+                    {row.map((c, j) => <td key={j} className="px-2 py-2 font-hud">{c}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {/* Alat psikologis: Circle Lab yang dipakai ulang */}
+      {mission.extraLab === "radius-lab" && (
+        <section className="panel p-5 sm:p-7">
+          <SectionTitle icon={SlidersHorizontal}>Lab Jari-jari: amati r → d → K</SectionTitle>
+          <p className="-mt-2 mb-5 text-soft/70">Geser jari-jari dan perhatikan: setiap kali r bertambah, berapa kali lipat keliling ikut bertambah?</p>
+          <RadiusLab />
+        </section>
+      )}
+
       {/* Aktivitas interaktif */}
       <section className="panel p-5 sm:p-7">
         <SectionTitle icon={Sparkles}>{mission.activityTitle}</SectionTitle>
@@ -132,66 +231,67 @@ export function MissionView({ mission, data }: { mission: MissionContent; data: 
         <MissionActivity kind={mission.activity} />
       </section>
 
-      {/* 7. Istilah penting */}
+      {/* Istilah penting */}
       <section>
         <SectionTitle icon={ListChecks}>Istilah Penting</SectionTitle>
         <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {mission.terms.map((t) => (
-            <div key={t.term} className="rounded-2xl border-l-4 border-ice bg-deep/50 p-4">
+          {mission.terms.map((t, i) => (
+            <div key={i} className="rounded-2xl border-l-4 border-ice bg-deep/50 p-4">
               <dt className="font-hud font-bold text-ice">{t.term}</dt>
               <dd className="mt-1 text-sm text-soft/85">{t.meaning}</dd>
             </div>
           ))}
         </dl>
       </section>
+    </>
+  );
+}
 
-      {/* 8. Kehidupan sehari-hari */}
+// ---------------------------------------------------------------- Fase C — Elaborasi: Rencana Dulu
+function PhasePlan({ mission }: { mission: MissionContent }) {
+  return (
+    <section>
+      <BimoSays mood="thinking" size={72} float={false} className="mb-5">
+        Sebelum menghitung, <b>susun rencana dulu</b>: apa yang diketahui, apa yang ditanya, rumus apa, dan kenapa. Langkah hitung terbuka setelah rencanamu siap!
+      </BimoSays>
+      <SectionTitle icon={BookOpen}>Contoh Soal & Penyelesaian</SectionTitle>
+      <div className="grid gap-5 lg:grid-cols-2">
+        {mission.examples.map((ex, i) => (
+          <PlanFirstExample key={i} ex={ex} index={i} slug={mission.slug} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------- Fase D — Output: Hitung & Validasi
+function PhaseOutput({ mission }: { mission: MissionContent }) {
+  return (
+    <>
+      {mission.faded && <FadedExample slug={mission.slug} data={mission.faded} />}
       <section>
-        <SectionTitle icon={Sparkles}>Dalam Kehidupan Sehari-hari</SectionTitle>
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {mission.realLife.map((r) => (
-            <li key={r.title} className="flex items-center gap-3 rounded-3xl bg-white/5 p-4">
-              <ObjectIcon name={r.icon} size={52} />
-              <span>
-                <span className="block font-bold">{r.title}</span>
-                <span className="text-sm text-soft/70">{r.text}</span>
-              </span>
-            </li>
+        <SectionTitle icon={Target}>Mini Quiz</SectionTitle>
+        <MissionQuiz quizSlug={`lesson-${mission.id}`} />
+      </section>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- Fase E — Refleksi & Transendensi
+function PhaseReflect({ mission }: { mission: MissionContent }) {
+  return (
+    <>
+      {/* Rangkuman */}
+      <section className="panel p-6">
+        <SectionTitle icon={ListChecks}>Rangkuman</SectionTitle>
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {mission.summary.map((s, i) => (
+            <li key={i} className="flex gap-2"><CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-300" /> {s}</li>
           ))}
         </ul>
       </section>
 
-      {/* 9-10. Contoh soal + penyelesaian bertahap */}
-      <section>
-        <SectionTitle icon={BookOpen}>Contoh Soal & Penyelesaian</SectionTitle>
-        <div className="grid gap-5 lg:grid-cols-2">
-          {mission.examples.map((ex, i) => (
-            <details key={ex.question} className="panel group p-5 open:ring-1 open:ring-ice/30" open={i === 0}>
-              <summary className="cursor-pointer list-none">
-                <p className="eyebrow">Contoh {i + 1}</p>
-                <p className="mt-1 font-bold">{ex.question}</p>
-                <p className="mt-2 text-sm font-bold text-ice group-open:hidden">Ketuk untuk melihat penyelesaian →</p>
-              </summary>
-              <div className="mt-4 space-y-3 text-sm">
-                {ex.illustration && <div className="max-w-[200px]"><Illustration name={ex.illustration} /></div>}
-                <p><span className="font-bold text-ice">Diketahui: </span>{ex.known.join("; ")}</p>
-                <p><span className="font-bold text-ice">Ditanya: </span>{ex.asked}</p>
-                <ol className="space-y-2">
-                  {ex.steps.map((s, j) => (
-                    <li key={s} className="flex gap-3 rounded-xl bg-white/5 px-3 py-2">
-                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-neon text-xs font-black">{j + 1}</span>
-                      <span className="font-hud">{s}</span>
-                    </li>
-                  ))}
-                </ol>
-                <p className="rounded-xl bg-gold/10 px-3 py-2 font-bold text-gold">Jawaban: {ex.answer}</p>
-              </div>
-            </details>
-          ))}
-        </div>
-      </section>
-
-      {/* 11. Fakta menarik */}
+      {/* Fakta menarik */}
       <section className="panel-hud flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center">
         <Lightbulb className="shrink-0 text-gold" size={36} />
         <div>
@@ -200,30 +300,11 @@ export function MissionView({ mission, data }: { mission: MissionContent; data: 
         </div>
       </section>
 
-      {/* 13. Rangkuman */}
-      <section className="panel p-6">
-        <SectionTitle icon={ListChecks}>Rangkuman</SectionTitle>
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {mission.summary.map((s) => (
-            <li key={s} className="flex gap-2"><CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-300" /> {s}</li>
-          ))}
-        </ul>
-      </section>
+      {/* MLE transendensi */}
+      {mission.transfer && <TransferPrompt slug={mission.slug} question={mission.transfer} />}
 
-      {/* 12, 14, 15. Mini quiz + selesaikan misi + misi berikutnya */}
-      <section>
-        <SectionTitle icon={Target}>Mini Quiz</SectionTitle>
-        <MissionFinish
-          slug={mission.slug}
-          lessonId={mission.id}
-          quizSlug={`lesson-${mission.id}`}
-          bestScore={p?.best_quiz_score ?? 0}
-          completed={state === "completed"}
-          stars={p?.stars ?? 0}
-          nextSlug={next?.slug ?? null}
-          nextTitle={next?.title ?? null}
-        />
-      </section>
-    </article>
+      {/* Refleksi wajib */}
+      <ReflectionJournal slug={mission.slug} />
+    </>
   );
 }

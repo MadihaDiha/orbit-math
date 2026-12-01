@@ -21,6 +21,7 @@ import type {
   StartedQuiz,
 } from "@/lib/types";
 import { emptyState, getDemoState, mutateDemo, nextId, type DemoState } from "./store";
+import { RMT_KINDS, rmtPayloadOk, type RmtKind } from "@/lib/rmt";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -352,6 +353,21 @@ export const demoRpc = {
 
   async usernameAvailable(username: string) {
     return /^[a-z0-9_]{3,20}$/.test(username);
+  },
+
+  /** Padanan RPC log_rmt_entry (migrasi 0005_rmt.sql). */
+  async logRmt(kind: RmtKind, ref: string, payload: Record<string, unknown>) {
+    if (!RMT_KINDS.includes(kind)) throw new Error("invalid_kind");
+    if (!rmtPayloadOk(payload)) throw new Error("payload_too_large");
+    return delay(
+      mutateDemo((s) => {
+        requireUser(s);
+        const list = s.rmt ?? [];
+        list.push({ id: nextId(s), kind, ref: String(ref).slice(0, 80), payload, created_at: new Date().toISOString() });
+        s.rmt = list.slice(-500);
+        return true;
+      }),
+    );
   },
 };
 

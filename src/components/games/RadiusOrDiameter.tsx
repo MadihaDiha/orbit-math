@@ -5,6 +5,10 @@ import { Flame } from "lucide-react";
 import { segmentRound, type SegmentKind, type SegmentRound } from "@/lib/games";
 import type { GameFinish } from "./GameShell";
 import { playSfx } from "@/lib/sound";
+import { logRmt } from "@/lib/rpc";
+import { SEGMENT_FEATURES } from "@/lib/rmt";
+import { PhaseChip } from "@/components/missions/RmtBlocks";
+import { EMPTY_STRATEGY, StrategyPick, type StrategyValue } from "@/components/quiz/StrategyPick";
 
 const ROUNDS = 10;
 const LABELS: Record<SegmentKind, string> = { radius: "Jari-jari", diameter: "Diameter", chord: "Tali busur" };
@@ -52,10 +56,16 @@ export function RadiusOrDiameter({ onFinish }: { onFinish: (r: GameFinish) => vo
   const [combo, setCombo] = useState(0);
   const [bestCombo, setBestCombo] = useState(0);
 
+  const [feature, setFeature] = useState<StrategyValue>(EMPTY_STRATEGY);
+  const featureOk = feature.choice !== null && SEGMENT_FEATURES[feature.choice].kind === round.kind;
+
   const choose = (k: SegmentKind) => {
-    if (answer) return;
+    if (answer || feature.choice === null) return;
     setAnswer(k);
     playSfx(k === round.kind ? "correct" : "wrong");
+    if (k !== round.kind || !featureOk) {
+      logRmt("error", "game:radius-or-diameter", { phase: featureOk ? "Output" : "Input", kind: round.kind, answer: k, feature: SEGMENT_FEATURES[feature.choice].kind });
+    }
     if (k === round.kind) {
       setCorrect((c) => c + 1);
       const nextCombo = combo + 1;
@@ -72,6 +82,7 @@ export function RadiusOrDiameter({ onFinish }: { onFinish: (r: GameFinish) => vo
     setI(i + 1);
     setRound(segmentRound());
     setAnswer(null);
+    setFeature(EMPTY_STRATEGY);
   };
 
   return (
@@ -83,12 +94,15 @@ export function RadiusOrDiameter({ onFinish }: { onFinish: (r: GameFinish) => vo
       </div>
       <div key={i} className="panel animate-pop-in p-5">
         <Segment round={round} />
-        <p className="mt-2 text-center font-bold">Garis kuning yang menyala adalah …</p>
-        <div className="mt-4 grid grid-cols-3 gap-2">
+        <div className="mt-3">
+          <StrategyPick title="1. Amati dulu: ciri garis ini…" options={SEGMENT_FEATURES.map((f) => f.label)} value={feature} onChange={setFeature} disabled={Boolean(answer)} withNote={false} />
+        </div>
+        <p className="mt-4 text-center font-bold">2. Jadi, garis kuning yang menyala adalah …</p>
+        <div className="mt-3 grid grid-cols-3 gap-2">
           {(["radius", "diameter", "chord"] as SegmentKind[]).map((k) => {
-            const state = answer ? (k === round.kind ? "choice-correct" : k === answer ? "choice-wrong" : "opacity-50") : "";
+            const state = answer ? (k === round.kind ? "choice-correct" : k === answer ? "choice-wrong" : "opacity-50") : feature.choice === null ? "opacity-50" : "";
             return (
-              <button key={k} type="button" onClick={() => choose(k)} disabled={Boolean(answer)} className={`choice justify-center text-center text-sm sm:text-base ${state}`}>
+              <button key={k} type="button" onClick={() => choose(k)} disabled={Boolean(answer) || feature.choice === null} className={`choice justify-center text-center text-sm sm:text-base ${state}`}>
                 {LABELS[k]}
               </button>
             );
@@ -100,6 +114,11 @@ export function RadiusOrDiameter({ onFinish }: { onFinish: (r: GameFinish) => vo
               {answer === round.kind ? "Tepat! +10 poin" : `Ups, itu ${LABELS[round.kind]}.`}
             </p>
             <p className="mt-1 text-soft/85">{WHY[round.kind]}</p>
+            {!featureOk && (
+              <p className="mt-1 flex flex-wrap items-center gap-2 text-soft/90">
+                <PhaseChip phase="Input" /> Ciri yang tepat: <b>{SEGMENT_FEATURES.find((f) => f.kind === round.kind)!.label}</b>
+              </p>
+            )}
             <button type="button" onClick={next} className="btn-primary mt-3">{i + 1 >= ROUNDS ? "Lihat hasil" : "Sinyal berikutnya"}</button>
           </div>
         )}

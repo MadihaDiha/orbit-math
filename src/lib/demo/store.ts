@@ -38,6 +38,15 @@ export interface DemoSession {
   submitted: boolean;
 }
 
+/** Data RMT (jurnal, rencana, strategi, label kesalahan) — padanan tabel rmt_entries. */
+export interface DemoRmtEntry {
+  id: number;
+  kind: string;
+  ref: string;
+  payload: Record<string, unknown>;
+  created_at: string;
+}
+
 export interface DemoState {
   version: 1;
   loggedIn: boolean;
@@ -52,6 +61,8 @@ export interface DemoState {
   logs: ActivityLog[];
   sessions: Record<string, DemoSession>;
   seq: number;
+  /** Opsional agar data demo lama tetap terbaca. */
+  rmt?: DemoRmtEntry[];
 }
 
 const KEY = "orbit-math-demo-v1";

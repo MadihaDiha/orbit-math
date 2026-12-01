@@ -5,6 +5,9 @@ import { FileSearch, Lock, Search } from "lucide-react";
 import { PI_CASES, scorePiCase, shuffle } from "@/lib/games";
 import type { GameFinish } from "./GameShell";
 import { playSfx } from "@/lib/sound";
+import { logRmt } from "@/lib/rpc";
+import { PI_REASONS, cleanText } from "@/lib/rmt";
+import { EMPTY_STRATEGY, StrategyPick, type StrategyValue } from "@/components/quiz/StrategyPick";
 
 export function PiDetective({ onFinish }: { onFinish: (r: GameFinish) => void }) {
   const [cases] = useState(() => shuffle(PI_CASES));
@@ -17,10 +20,19 @@ export function PiDetective({ onFinish }: { onFinish: (r: GameFinish) => void })
   const c = cases[i];
   const potential = scorePiCase(opened, true);
 
+  const [reason, setReason] = useState<StrategyValue>(EMPTY_STRATEGY);
+
   const choose = (idx: number) => {
-    if (answer !== null) return;
+    if (answer !== null || reason.choice === null) return;
     setAnswer(idx);
     playSfx(idx === c.answer ? "correct" : "wrong");
+    logRmt(idx === c.answer ? "strategy" : "error", "game:pi-detective", {
+      case: c.title,
+      reason: PI_REASONS[reason.choice],
+      note: cleanText(reason.note),
+      correct: idx === c.answer,
+      ...(idx === c.answer ? {} : { phase: "Elaborasi" }),
+    });
     if (idx === c.answer) {
       setScore((s) => s + scorePiCase(opened, true));
       setSolved((n) => n + 1);
@@ -40,6 +52,7 @@ export function PiDetective({ onFinish }: { onFinish: (r: GameFinish) => void })
     setI(i + 1);
     setOpened(1);
     setAnswer(null);
+    setReason(EMPTY_STRATEGY);
   };
 
   return (
@@ -82,11 +95,12 @@ export function PiDetective({ onFinish }: { onFinish: (r: GameFinish) => void })
           </div>
 
           <p className="font-bold">{c.question}</p>
+          <StrategyPick title="Dasar penalaranku (pilih sebelum menuduh!)" options={[...PI_REASONS]} value={reason} onChange={setReason} disabled={answer !== null} />
           <div className="grid gap-2 sm:grid-cols-2">
             {c.options.map((opt, idx) => {
-              const state = answer !== null ? (idx === c.answer ? "choice-correct" : idx === answer ? "choice-wrong" : "opacity-50") : "";
+              const state = answer !== null ? (idx === c.answer ? "choice-correct" : idx === answer ? "choice-wrong" : "opacity-50") : reason.choice === null ? "opacity-50" : "";
               return (
-                <button key={idx} type="button" onClick={() => choose(idx)} disabled={answer !== null} className={`choice ${state}`}>
+                <button key={idx} type="button" onClick={() => choose(idx)} disabled={answer !== null || reason.choice === null} className={`choice ${state}`}>
                   {opt}
                 </button>
               );
@@ -99,6 +113,7 @@ export function PiDetective({ onFinish }: { onFinish: (r: GameFinish) => void })
                 {answer === c.answer ? `Kasus ditutup! +${scorePiCase(opened, true)} poin` : "Kasus belum terpecahkan."}
               </p>
               <p className="mt-1 text-soft/85">{c.explanation}</p>
+              <p className="mt-1 text-soft/70">Bandingkan penjelasan ini dengan dasar penalaranmu: &ldquo;{reason.choice !== null ? PI_REASONS[reason.choice] : ""}&rdquo;.</p>
               <button type="button" onClick={next} className="btn-primary mt-3">{i + 1 >= cases.length ? "Lihat hasil" : "Berkas berikutnya"}</button>
             </div>
           )}

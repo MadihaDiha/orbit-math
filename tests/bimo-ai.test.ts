@@ -10,6 +10,7 @@ import {
   configFromEnv,
   createRateLimiter,
   parseStep,
+  plainMath,
   sanitizeRequest,
 } from "../supabase/functions/_shared/bimo";
 
@@ -158,6 +159,20 @@ test("prompt sistem memuat karakter BIMO, 6 langkah, dan prinsip beban kognitif"
   for (const s of ["BIMO", "KELILING LINGKARAN", "Intrinsic load", "Extraneous load", "Germane load", "JANGAN memberikan jawaban akhir", "22/7", "[LANGKAH 1]"]) {
     assert.ok(p.includes(s), s);
   }
+});
+
+test("LaTeX dari Gemini diubah ke simbol biasa", () => {
+  assert.equal(plainMath("jari-jari ($r$) = $14$ cm dan $3 \\times 28$ cm"), "jari-jari (r) = 14 cm dan 3 × 28 cm");
+  assert.equal(plainMath("K = $2 \\times \\frac{22}{7} \\times 14$ = 88"), "K = 2 × 22/7 × 14 = 88");
+  assert.equal(plainMath("Biaya Rp25.000 per meter"), "Biaya Rp25.000 per meter");
+});
+
+test("prompt sistem versi RMT: mediator MLE, fase Input–Elaborasi–Output, validasi", () => {
+  const p = buildSystemPrompt();
+  for (const s of ["Rigorous Mathematical Thinking", "MEDIATOR", "Intensionalitas & resiprositas", "Makna", "Transendensi", "INPUT (langkah 1–2)", "ELABORASI (langkah 3–4)", "OUTPUT (langkah 5–6)", "(Fase Input)", "(Fase Elaborasi)", "(Fase Output)", "RENCANA sebelum menghitung", "kewajaran"]) {
+    assert.ok(p.includes(s), s);
+  }
+  assert.ok(!p.includes("`"), "tanpa backtick liar");
 });
 
 test("pembatas laju", () => {

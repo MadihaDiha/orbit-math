@@ -7,6 +7,9 @@ import { formatNumber } from "@/lib/math";
 import { Bimo } from "@/components/bimo/Bimo";
 import type { GameFinish } from "./GameShell";
 import { playSfx } from "@/lib/sound";
+import { logRmt } from "@/lib/rpc";
+import { CALC_STRATEGIES, calcStrategyFor, diagnoseNumeric } from "@/lib/rmt";
+import { EMPTY_STRATEGY, StrategyPick, StrategyVerdict, type StrategyValue } from "@/components/quiz/StrategyPick";
 
 const NEEDED = 5;
 const SHIELDS = 3;
@@ -19,15 +22,23 @@ export function BimoSpaceRescue({ onFinish }: { onFinish: (r: GameFinish) => voi
   const [attempts, setAttempts] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [boost, setBoost] = useState(false);
+  const [strategy, setStrategy] = useState<StrategyValue>(EMPTY_STRATEGY);
 
   const correctPick = picked !== null && ch.options[picked] === ch.answer;
   const finished = energy >= NEEDED || shields <= 0;
 
+  const right = calcStrategyFor(ch.prompt);
+  const strategyOk = strategy.choice === right;
+
   const choose = (i: number) => {
-    if (picked !== null) return;
+    if (picked !== null || strategy.choice === null) return;
     setPicked(i);
     setAttempts((a) => a + 1);
     playSfx(ch.options[i] === ch.answer ? "correct" : "wrong");
+    if (ch.options[i] !== ch.answer) {
+      const d = strategyOk ? diagnoseNumeric(ch.options[i], ch.answer) : { phase: "Elaborasi" as const };
+      logRmt("error", "game:bimo-space-rescue", { phase: d.phase, strategy: CALC_STRATEGIES[strategy.choice], given: ch.options[i], key: ch.answer });
+    }
     if (ch.options[i] === ch.answer) {
       setEnergy((e) => e + 1);
       setBoost(true);
@@ -50,6 +61,7 @@ export function BimoSpaceRescue({ onFinish }: { onFinish: (r: GameFinish) => voi
     }
     setCh(rescueChallenge());
     setPicked(null);
+    setStrategy(EMPTY_STRATEGY);
   };
 
   if (story) {
@@ -105,11 +117,13 @@ export function BimoSpaceRescue({ onFinish }: { onFinish: (r: GameFinish) => voi
       <div key={attempts} className="panel animate-slide-up space-y-4 p-5 sm:p-6">
         <p className="eyebrow">Tantangan sel energi #{energy + 1}</p>
         <p className="text-lg font-bold">{ch.prompt}</p>
+        <StrategyPick title="1. Rumus yang akan kupakai" options={[...CALC_STRATEGIES]} value={strategy} onChange={setStrategy} disabled={picked !== null} withNote={false} />
+        {strategy.choice === null && <p className="text-sm font-bold text-violet-200">Pilih rumus dulu, lalu hitung — sel energi baru bisa disentuh setelah rencanamu siap.</p>}
         <div className="grid gap-3 sm:grid-cols-3">
           {ch.options.map((opt, i) => {
-            const state = picked !== null ? (opt === ch.answer ? "border-emerald-300 bg-emerald-400/15" : i === picked ? "border-rose-300 bg-rose-400/15 animate-shake" : "opacity-50") : "hover:-translate-y-1 hover:border-emerald-300/70";
+            const state = picked !== null ? (opt === ch.answer ? "border-emerald-300 bg-emerald-400/15" : i === picked ? "border-rose-300 bg-rose-400/15 animate-shake" : "opacity-50") : strategy.choice === null ? "opacity-40" : "hover:-translate-y-1 hover:border-emerald-300/70";
             return (
-              <button key={i} type="button" onClick={() => choose(i)} disabled={picked !== null} className={`flex flex-col items-center gap-2 rounded-3xl border border-emerald-300/25 bg-navy/50 p-4 transition ${state}`}>
+              <button key={i} type="button" onClick={() => choose(i)} disabled={picked !== null || strategy.choice === null} className={`flex flex-col items-center gap-2 rounded-3xl border border-emerald-300/25 bg-navy/50 p-4 transition ${state}`}>
                 <BatteryCharging className="text-emerald-300" />
                 <span className="font-hud text-xl font-black">{formatNumber(opt)}</span>
                 <span className="text-xs text-soft/60">{ch.unit}</span>
@@ -125,6 +139,7 @@ export function BimoSpaceRescue({ onFinish }: { onFinish: (r: GameFinish) => voi
                 {correctPick ? "Sel energi aktif! Pesawat melaju!" : "Sel energi korsleting! Perisai berkurang."}
               </p>
               <p className="text-soft/85">{ch.explanation}</p>
+              <StrategyVerdict ok={strategyOk} correctLabel={CALC_STRATEGIES[right]} />
             </div>
             <button type="button" onClick={next} className="btn-primary">{finished ? "Lihat hasil misi" : "Tantangan berikutnya"}</button>
           </div>

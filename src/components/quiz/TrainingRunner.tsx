@@ -14,6 +14,10 @@ import { BimoSays } from "@/components/bimo/BimoSays";
 import { ErrorPanel, LoadingPanel, Spinner } from "@/components/ui/Spinner";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { useReward } from "@/components/reward/RewardProvider";
+import { PhaseChip } from "@/components/missions/RmtBlocks";
+import { logRmt } from "@/lib/rpc";
+import { cleanText, diagnosePhase, strategyOptions, type Diagnosis } from "@/lib/rmt";
+import { EMPTY_STRATEGY, StrategyPick, type StrategyValue } from "./StrategyPick";
 
 /** Training Zone: umpan balik langsung per soal (dinilai server), lalu rekap. */
 export function TrainingRunner({ slug }: { slug: string }) {
@@ -27,6 +31,8 @@ export function TrainingRunner({ slug }: { slug: string }) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<QuizResult | null>(null);
   const [correctCount, setCorrectCount] = useState(0);
+  const [strategy, setStrategy] = useState<StrategyValue>(EMPTY_STRATEGY);
+  const [diagnosis, setDiagnosis] = useState<Diagnosis | null>(null);
 
   const start = useCallback(async () => {
     setError(null);
@@ -37,6 +43,8 @@ export function TrainingRunner({ slug }: { slug: string }) {
     setCurrent(null);
     setFeedback(null);
     setCorrectCount(0);
+    setStrategy(EMPTY_STRATEGY);
+    setDiagnosis(null);
     try {
       setQuiz(await rpc.startQuiz(slug));
     } catch (e) {
@@ -54,8 +62,10 @@ export function TrainingRunner({ slug }: { slug: string }) {
   const q = quiz.questions[index];
   const total = quiz.questions.length;
 
+  const strategies = strategyOptions(q);
+
   const check = async () => {
-    if (!current) return;
+    if (!current || strategy.choice === null) return;
     setBusy(true);
     try {
       const res = await rpc.checkAnswer(quiz.session_id, q.id, current);
@@ -63,6 +73,13 @@ export function TrainingRunner({ slug }: { slug: string }) {
       setAnswers((a) => ({ ...a, [String(q.id)]: current }));
       if (res.is_correct) setCorrectCount((c) => c + 1);
       playSfx(res.is_correct ? "correct" : "wrong");
+      const ref = `${slug}#q${q.id}`;
+      logRmt("strategy", ref, { strategy: strategies[strategy.choice], note: cleanText(strategy.note), correct: res.is_correct });
+      if (!res.is_correct) {
+        const d = diagnosePhase(q, current, res.correct_answer);
+        setDiagnosis(d);
+        logRmt("error", ref, { phase: d.phase, topic: q.topic, given: current });
+      }
     } catch (e) {
       setError(friendlyError(e));
     } finally {
@@ -75,6 +92,8 @@ export function TrainingRunner({ slug }: { slug: string }) {
       setIndex(index + 1);
       setCurrent(null);
       setFeedback(null);
+      setStrategy(EMPTY_STRATEGY);
+      setDiagnosis(null);
       return;
     }
     setBusy(true);
@@ -107,7 +126,7 @@ export function TrainingRunner({ slug }: { slug: string }) {
           </div>
         </div>
         <h3 className="font-hud text-xl font-black">Pembahasan</h3>
-        <ReviewList items={result.review} />
+        <ReviewList items={result.review} showPhase />
       </div>
     );
   }
@@ -123,10 +142,20 @@ export function TrainingRunner({ slug }: { slug: string }) {
       <div key={q.id} className="panel animate-slide-up p-5 sm:p-7">
         <QuestionInput question={q} value={current} onChange={setCurrent} disabled={Boolean(feedback) || busy} correct={feedback?.correct_answer ?? null} autoFocus />
 
+        {/* RMT: pilih strategi sebelum diperiksa (hindari coba-coba) */}
+        <div className="mt-5">
+          <StrategyPick options={strategies} value={strategy} onChange={setStrategy} disabled={Boolean(feedback) || busy} />
+        </div>
+
         {feedback && (
           <div className={`mt-6 animate-pop-in rounded-3xl border p-4 ${feedback.is_correct ? "border-emerald-300/40 bg-emerald-400/10" : "border-rose-300/40 bg-rose-400/10"}`}>
             <BimoSays mood={feedback.is_correct ? "proud" : "oops"} size={72} float={false}>
               <span className="block">{pickLine(feedback.is_correct ? "correct" : "wrong", q.id)}</span>
+              {diagnosis && (
+                <span className="mt-2 block font-normal">
+                  <PhaseChip phase={diagnosis.phase} /> <span className="text-soft/90">{diagnosis.reason}</span>
+                </span>
+              )}
               <span className="mt-2 block font-normal text-soft/90">
                 <span className="font-bold text-ice">{feedback.is_correct ? "Kenapa benar: " : "Langkah yang seharusnya: "}</span>
                 {feedback.explanation}
@@ -137,9 +166,12 @@ export function TrainingRunner({ slug }: { slug: string }) {
 
         <div className="mt-6 flex justify-end">
           {!feedback ? (
-            <button type="button" onClick={check} disabled={!isAnswered(q, current) || busy} className="btn-cyan">
-              {busy ? <Spinner /> : <ShieldCheck size={18} />} Periksa Jawaban
-            </button>
+            <div className="flex flex-col items-end gap-2">
+              {isAnswered(q, current) && strategy.choice === null && <span className="text-xs font-bold text-violet-200">Pilih strategimu dulu, ya!</span>}
+              <button type="button" onClick={check} disabled={!isAnswered(q, current) || strategy.choice === null || busy} className="btn-cyan">
+                {busy ? <Spinner /> : <ShieldCheck size={18} />} Periksa Jawaban
+              </button>
+            </div>
           ) : (
             <button type="button" onClick={next} disabled={busy} className="btn-primary">
               {busy ? <Spinner /> : null}

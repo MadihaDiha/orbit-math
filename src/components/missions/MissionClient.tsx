@@ -10,6 +10,7 @@ import { LessonQuiz } from "@/components/quiz/LessonQuiz";
 import { BimoSays } from "@/components/bimo/BimoSays";
 import { Spinner } from "@/components/ui/Spinner";
 import { useReward } from "@/components/reward/RewardProvider";
+import { useMissionState } from "./MissionState";
 
 /** Menandai misi sedang dipelajari (sekali, idempotent di server). */
 export function OpenLessonTracker({ slug }: { slug: string }) {
@@ -19,26 +20,33 @@ export function OpenLessonTracker({ slug }: { slug: string }) {
   return null;
 }
 
+/** Fase D: mini quiz. Nilai terbaik dibagikan ke Fase E lewat MissionState. */
+export function MissionQuiz({ quizSlug }: { quizSlug: string }) {
+  const { best, setBest } = useMissionState();
+  return <LessonQuiz quizSlug={quizSlug} bestScore={best} onPassed={(score) => setBest(score)} />;
+}
+
 interface Props {
   slug: string;
   lessonId: number;
-  quizSlug: string;
-  bestScore: number;
-  completed: boolean;
   stars: number;
   nextSlug: string | null;
   nextTitle: string | null;
 }
 
-/** Mini quiz + tombol Selesaikan Misi + tombol Misi Berikutnya. */
-export function MissionFinish({ slug, lessonId, quizSlug, bestScore, completed, stars, nextSlug, nextTitle }: Props) {
+/**
+ * Fase E: tombol Selesaikan Misi + Misi Berikutnya.
+ * Syarat: mini quiz ≥ 60 (aturan lama, juga dicek server) DAN Jurnal RMT terisi (RMT.md §2).
+ */
+export function MissionComplete({ slug, lessonId, stars, nextSlug, nextTitle }: Props) {
   const { celebrate, notify } = useReward();
-  const [best, setBest] = useState(bestScore);
+  const { best, completed, journalDone } = useMissionState();
   const [done, setDone] = useState(completed);
   const [starCount, setStarCount] = useState(stars);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const canComplete = best >= 60;
+  const quizOk = best >= 60;
+  const canComplete = quizOk && (journalDone || done);
 
   const complete = async () => {
     setBusy(true);
@@ -62,8 +70,6 @@ export function MissionFinish({ slug, lessonId, quizSlug, bestScore, completed, 
 
   return (
     <div className="space-y-6">
-      <LessonQuiz quizSlug={quizSlug} bestScore={best} onPassed={(score) => setBest((b) => Math.max(b, score))} />
-
       <div className="panel-hud flex flex-col gap-5 p-6 md:flex-row md:items-center">
         <div className="flex-1">
           {done ? (
@@ -76,9 +82,11 @@ export function MissionFinish({ slug, lessonId, quizSlug, bestScore, completed, 
               </span>
             </BimoSays>
           ) : canComplete ? (
-            <BimoSays mood="happy" size={80} float={false}>Mini quiz sudah lulus. Tekan &ldquo;Selesaikan Misi&rdquo; untuk mengklaim XP dan membuka wilayah baru!</BimoSays>
+            <BimoSays mood="happy" size={80} float={false}>Mini quiz lulus dan jurnal sudah terisi. Tekan &ldquo;Selesaikan Misi&rdquo; untuk mengklaim XP dan membuka wilayah baru!</BimoSays>
+          ) : !quizOk ? (
+            <BimoSays mood="thinking" size={80} float={false}>Selesaikan mini quiz di Fase D dengan nilai minimal 60, lalu isi Jurnal RMT di atas.</BimoSays>
           ) : (
-            <BimoSays mood="thinking" size={80} float={false}>Selesaikan mini quiz dengan nilai minimal 60 untuk menyelesaikan misi ini.</BimoSays>
+            <BimoSays mood="thinking" size={80} float={false}>Mini quiz sudah lulus! Isi dan simpan Jurnal RMT di atas untuk menyelesaikan misi ini.</BimoSays>
           )}
           {error && <p className="mt-3 text-sm font-bold text-rose-200">{error}</p>}
         </div>

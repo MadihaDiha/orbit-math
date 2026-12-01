@@ -1,7 +1,11 @@
 # ORBIT MATH 🪐
 ### *Explore the Galaxy, Master Mathematics!*
 
-🌐 **Coba langsung (Mode Demo):** https://madihadiha.github.io/orbit-math/
+🌐 **Website utama (BIMO AI aktif dengan Gemini):** https://orbit-math-omega.vercel.app
+
+🧪 Versi statis cadangan (Mode Demo, BIMO Mode Offline): https://madihadiha.github.io/orbit-math/
+
+📘 Model pembelajaran: **Rigorous Mathematical Thinking (RMT)** — lihat [RMT.md](RMT.md).
 
 **ORBIT MATH** adalah platform pembelajaran matematika interaktif untuk siswa **SMP kelas VIII** dengan materi utama **Keliling Lingkaran**. Siswa berperan sebagai penjelajah luar angkasa yang membuka wilayah galaksi satu per satu bersama **BIMO**, astronaut kecil berkostum biru-putih beraksen cyan.
 
@@ -26,6 +30,18 @@ Semua fitur terhubung ke **Supabase** (Auth + PostgreSQL + Row Level Security). 
 12. [Rancangan Database](#rancangan-database)
 
 ---
+
+## Pembelajaran RMT (Rigorous Mathematical Thinking)
+
+Desain pedagogis mengikuti model RMT (Kinard & Kozulin) untuk mengurangi beban kognitif dan meningkatkan literasi matematis. Acuan lengkap: [RMT.md](RMT.md).
+
+- **Fase A–E per layar** di setiap misi: A Makna & Pemantik → B Input (konsep & alat) → C Elaborasi (rencana dulu) → D Output (hitung & validasi + mini quiz) → E Refleksi & Transendensi.
+- **Rencana sebelum menghitung**: siswa memilih yang diketahui, ditanya, rumus, dan alasan; langkah hitung baru terbuka setelahnya.
+- **Format contoh**: Diketahui & Ditanya dengan satuan → rencana + alasan → langkah → cek (rumus, hitungan, satuan, kewajaran) → tafsiran.
+- **Contoh setengah jadi**, **Jurnal RMT** (3 pertanyaan wajib), "Pikirkan dulu", "Kenapa ini penting?", dan "Bandingkan strategimu".
+- **Anti coba-coba**: Training Zone dan kelima game meminta strategi/ciri sebelum jawaban diperiksa.
+- **Diagnosis kesalahan per fase** (Input / Elaborasi / Output) — logika di `src/lib/rmt.ts`, disimpan ke tabel `rmt_entries` (migrasi `0005_rmt.sql`).
+- **BIMO AI sebagai mediator MLE** (intensionalitas–resiprositas, makna, transendensi).
 
 ## Alur Galaxy Adventure
 
@@ -194,7 +210,8 @@ Buka *SQL Editor → New query*, lalu jalankan isi file berikut **berurutan**:
 2. `supabase/migrations/0002_rls.sql`
 3. `supabase/migrations/0003_functions.sql`
 4. `supabase/migrations/0004_pretest_posttest.sql`
-5. `supabase/seed.sql`
+5. `supabase/migrations/0005_rmt.sql` (data RMT: jurnal, rencana, label kesalahan — hanya menambah tabel)
+6. `supabase/seed.sql`
 
 Atau cukup tempel **satu file** `supabase/setup_all.sql` (gabungan semua migrasi + seed, dihasilkan otomatis oleh `npm run gen:bank`).
 
@@ -261,7 +278,8 @@ GitHub Pages (Settings → Pages) membaca branch `gh-pages`. Versi statis selalu
 
 1. Push proyek ke GitHub.
 2. Di https://vercel.com → **Add New Project** → impor repositori (framework terdeteksi: Next.js).
-3. Tambahkan *Environment Variables*: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL=https://<proyek>.vercel.app`.
+3. Tambahkan *Environment Variables*: `GEMINI_API_KEY` (rahasia, tanpa awalan `NEXT_PUBLIC_`), `GEMINI_MODEL=gemini-3.5-flash-lite`, dan bila memakai Supabase: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL=https://<proyek>.vercel.app`.
+   Tanpa variabel Supabase, situs berjalan dalam Mode Demo dan BIMO tetap memakai Gemini.
 4. **Deploy**.
 5. Kembali ke Supabase → *Authentication → URL Configuration*: ubah **Site URL** ke domain Vercel dan tambahkan `https://<proyek>.vercel.app/auth/callback` ke Redirect URLs.
 

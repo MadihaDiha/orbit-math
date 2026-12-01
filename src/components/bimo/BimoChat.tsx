@@ -234,7 +234,12 @@ export function BimoChat({ owner, onClose }: { owner: string; onClose: () => voi
           );
         })}
       </ol>
-      {currentStep > 0 && <p className="px-4 pt-1.5 text-[11px] font-bold text-gold">Langkah {currentStep}: {BIMO_STEPS[currentStep - 1]}</p>}
+      {currentStep > 0 && (
+        <p className="px-4 pt-1.5 text-[11px] font-bold text-gold">
+          Langkah {currentStep}: {BIMO_STEPS[currentStep - 1]}{" "}
+          <span className="text-soft/60">· Fase {currentStep <= 2 ? "Input" : currentStep <= 4 ? "Elaborasi" : "Output & Refleksi"}</span>
+        </p>
+      )}
 
       {/* Pesan */}
       <div ref={listRef} className="scrollbar-thin flex-1 space-y-3 overflow-y-auto px-4 py-3" aria-live="polite">

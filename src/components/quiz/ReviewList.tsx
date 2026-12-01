@@ -4,9 +4,15 @@ import { CheckCircle2, XCircle } from "lucide-react";
 import type { ReviewItem } from "@/lib/types";
 import { describeAnswer } from "./QuestionInput";
 import { Illustration } from "@/components/circle/Illustration";
+import { PhaseChip } from "@/components/missions/RmtBlocks";
+import { diagnosePhase } from "@/lib/rmt";
 
-/** Pembahasan setelah kuis/evaluasi dikumpulkan. */
-export function ReviewList({ items }: { items: ReviewItem[] }) {
+/**
+ * Pembahasan setelah kuis/evaluasi dikumpulkan.
+ * showPhase (opsional): label RMT Input/Elaborasi/Output pada jawaban salah —
+ * dipakai di mini quiz misi & Training Zone (ujian, pretest, posttest tidak berubah).
+ */
+export function ReviewList({ items, showPhase = false }: { items: ReviewItem[]; showPhase?: boolean }) {
   return (
     <ol className="space-y-4">
       {items.map((item, i) => (
@@ -33,6 +39,14 @@ export function ReviewList({ items }: { items: ReviewItem[] }) {
                   {describeAnswer(item, item.correct_answer)}
                 </p>
               </div>
+              {showPhase && !item.is_correct && (() => {
+                const d = diagnosePhase(item, item.given, item.correct_answer);
+                return (
+                  <p className="flex flex-wrap items-center gap-2 text-sm text-soft/90">
+                    <PhaseChip phase={d.phase} /> {d.reason}
+                  </p>
+                );
+              })()}
               <p className="rounded-xl bg-white/5 px-3 py-2 text-sm leading-relaxed text-soft/90">
                 <span className="font-bold text-ice">Pembahasan BIMO: </span>
                 {item.explanation}

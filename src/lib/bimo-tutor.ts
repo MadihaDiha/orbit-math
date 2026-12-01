@@ -171,25 +171,25 @@ function fullSolution(p: TutorProblem): string {
   return lines.join("\n");
 }
 
-/** Mendiagnosis kesalahan umum dari jawaban angka siswa. */
+/** Mendiagnosis kesalahan umum dari jawaban angka siswa — diberi label fase RMT (Input/Elaborasi/Output). */
 export function diagnose(p: TutorProblem, v: number): string {
   const pi = piValue(piFor(p));
   const n = p.turns && p.given !== "K" ? p.turns : 1;
   if (p.given === "r") {
-    if (isClose(v, pi * p.value * n)) return "Sepertinya kamu **lupa dikali 2**. Karena yang diketahui jari-jari, rumusnya K = **2** × π × r.";
-    if (isClose(v, pi * p.value * p.value)) return "Itu rumus **luas** (π × r × r), bukan keliling. Keliling memakai K = 2 × π × r.";
-    if (isClose(v, 2 * p.value)) return "Itu baru **diameter** (2 × r). Masih perlu dikalikan π, ya.";
+    if (isClose(v, pi * p.value * n)) return "(Fase Elaborasi) Sepertinya kamu **lupa dikali 2**. Karena yang diketahui jari-jari, rumusnya K = **2** × π × r.";
+    if (isClose(v, pi * p.value * p.value)) return "(Fase Elaborasi) Itu rumus **luas** (π × r × r), bukan keliling. Keliling memakai K = 2 × π × r.";
+    if (isClose(v, 2 * p.value)) return "(Fase Elaborasi) Itu baru **diameter** (2 × r). Masih perlu dikalikan π, ya.";
   }
   if (p.given === "d") {
-    if (isClose(v, 2 * pi * p.value * n)) return "Kamu memakai diameter seperti jari-jari (dikali 2 lagi). Kalau diketahui **diameter**, cukup K = π × d.";
-    if (isClose(v, (pi * p.value * n) / 2)) return "Hasilmu setengah dari seharusnya — mungkin diameter dibagi 2 dulu tapi lupa dikali 2. Pakai saja K = π × d.";
-    if (isClose(v, pi * (p.value / 2) ** 2)) return "Itu rumus **luas**, bukan keliling. Keliling: K = π × d.";
+    if (isClose(v, 2 * pi * p.value * n)) return "(Fase Input) Kamu memakai diameter seperti jari-jari (dikali 2 lagi). Kalau diketahui **diameter**, cukup K = π × d.";
+    if (isClose(v, (pi * p.value * n) / 2)) return "(Fase Input) Hasilmu setengah dari seharusnya — mungkin diameter dibagi 2 dulu tapi lupa dikali 2. Pakai saja K = π × d.";
+    if (isClose(v, pi * (p.value / 2) ** 2)) return "(Fase Elaborasi) Itu rumus **luas**, bukan keliling. Keliling: K = π × d.";
   }
-  if (p.given !== "K" && n > 1 && isClose(v, solve({ ...p, turns: undefined }))) return `Itu baru keliling untuk **1 putaran**. Rodanya berputar ${n} kali, jadi kalikan dengan ${n}.`;
-  if (p.given === "K" && p.asked === "r" && isClose(v, p.value / pi)) return "Itu **diameter**. Jari-jari = diameter ÷ 2.";
-  if (p.given === "K" && p.asked === "d" && isClose(v, p.value / (2 * pi))) return "Itu **jari-jari**. Diameter = 2 × jari-jari.";
-  if (p.given === "K" && isClose(v, p.value * pi)) return "Arahnya terbalik: untuk mencari ukuran dari keliling, **dibagi** π, bukan dikali.";
-  return `Belum tepat, tapi tidak apa-apa! Ikuti lagi: \`${substitution(p)}\`. ${p.given === "r" ? `Hitung dulu 2 × ${formatNumber(p.value, 4)}, baru dikali π.` : "Kerjakan satu operasi dulu, lalu lanjutkan."}`;
+  if (p.given !== "K" && n > 1 && isClose(v, solve({ ...p, turns: undefined }))) return `(Fase Elaborasi) Itu baru keliling untuk **1 putaran**. Rodanya berputar ${n} kali, jadi kalikan dengan ${n}.`;
+  if (p.given === "K" && p.asked === "r" && isClose(v, p.value / pi)) return "(Fase Input) Itu **diameter**. Jari-jari = diameter ÷ 2.";
+  if (p.given === "K" && p.asked === "d" && isClose(v, p.value / (2 * pi))) return "(Fase Input) Itu **jari-jari**. Diameter = 2 × jari-jari.";
+  if (p.given === "K" && isClose(v, p.value * pi)) return "(Fase Elaborasi) Arahnya terbalik: untuk mencari ukuran dari keliling, **dibagi** π, bukan dikali.";
+  return `(Fase Output) Belum tepat, tapi tidak apa-apa! Ikuti lagi: \`${substitution(p)}\`. ${p.given === "r" ? `Hitung dulu 2 × ${formatNumber(p.value, 4)}, baru dikali π.` : "Kerjakan satu operasi dulu, lalu lanjutkan."}`;
 }
 
 // ------------------------------------------------------------- soal latihan
